@@ -34,6 +34,11 @@ Everything is local. There are no remote assets or runtime services, and all tex
 2. **Lights:**
    - The black control panel at the south end of the shelf (near the white door) turns the shelf lighting on or off: the cubby glow, the LED strips and the area light. Its LED turns green or orange.
    - Each silk pendant can be switched individually: look up at one and press E.
+4. **Museum artifacts** (`src/artifacts.ts`): aim at one and press E to open its story card. Each card has background, a short memory and a question to ask your portal partner. Press E again to close it.
+   - **Xinjiang shaokao stall** (south-east corner, by the lattice): a red skewer cart with a glowing charcoal trough, lamb chuanr, drifting smoke and two plastic stools.
+   - **Landmark tower model** (north-east corner, near the recycling cabinet): a polished-steel scale model of the DKU Phase 2 tower on a stone plinth. Its card uses `public/reference/dku-tower.jpg`.
+
+   The memories on both cards are placeholders written for the prototype and labelled as such. Replace them with real contributions in the `stories` object in `artifacts.ts`.
 3. **Lattice panel:** the panel with the small brass pull, roughly in the middle of the south screen row, swings open on its floor pivot. You can walk through it into the corridor behind, up to the glass balustrade above the atrium. It won't close while you stand in its swing.
 
 `?debug` in the URL shows an FPS/draw-call readout and exposes `window.__lib` for the smoke test.

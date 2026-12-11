@@ -29,12 +29,12 @@
       <div class="card">
         <p class="eyebrow" id="overlay-eyebrow">First-person prototype</p>
         <h1 id="overlay-title">Library reading room</h1>
-        <p class="lede" id="overlay-lede">A double-height reading space reconstructed from two panoramas and eleven detail photos. Walk around, inspect the shelves, and try the lights and the lattice screens. The atrium stair behind the brass-handled lattice panel leads up to Duke.</p>
+        <p class="lede" id="overlay-lede">A double-height reading space reconstructed from two panoramas and eleven detail photos. Walk around, inspect the shelves, try the lights and the lattice screens, and read the stories behind the shaokao stall and the tower model. The atrium stair behind the brass-handled lattice panel leads up to Duke.</p>
         <button id="start" type="button"><span id="start-label">Click to enter</span></button>
         <ul class="controls">
           <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Walk (hold <kbd>Shift</kbd> to walk faster)</span></li>
           <li><kbd>Mouse</kbd><span>Look around</span></li>
-          <li><kbd>E</kbd><span>Interact when a prompt appears: books, the shelf light panel, pendants, the brass-handled lattice panel</span></li>
+          <li><kbd>E</kbd><span>Interact when a prompt appears: books, the shelf light panel, pendants, the brass-handled lattice panel, the shaokao stall and the tower model</span></li>
           <li><kbd>R</kbd><span>Return to the entrance</span></li>
           <li><kbd>Esc</kbd><span>Release the mouse</span></li>
         </ul>
@@ -50,6 +50,23 @@
           <p class="meta" id="inspect-meta"></p>
           <p class="meta">Reference photo: IMG_9805</p>
           <button id="inspect-close" type="button"><kbd>E</kbd> Put back</button>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div id="story" aria-live="polite">
+      <figure>
+        <img id="story-img" src="" alt="" />
+        <figcaption>
+          <h2 id="story-title"></h2>
+          <p class="meta" id="story-sub"></p>
+          <div id="story-about"></div>
+          <blockquote>
+            <p id="story-memory"></p>
+            <p class="meta" id="story-credit"></p>
+          </blockquote>
+          <p class="ask"><strong>Ask your portal partner:</strong> <span id="story-prompt"></span></p>
+          <button id="story-close" type="button"><kbd>E</kbd> Close</button>
         </figcaption>
       </figure>
     </div>

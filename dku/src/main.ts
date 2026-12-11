@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { Artifacts, type StoryId } from './artifacts';
 import { CollisionWorld } from './collision';
 import { CEIL, CORRIDOR_Z, Z1 } from './dims';
 import { LatticeScreens } from './lattice';
@@ -65,6 +66,7 @@ const lattice = new LatticeScreens(ctx);
 const pendants = new Pendants(ctx);
 const stair = new AtriumStair(ctx);
 buildFurniture(ctx);
+const artifacts = new Artifacts(ctx, scene.environment!);
 
 // ---------------------------------------------------------------- lighting
 // Soft fill: warm bounce from the wood ceiling / dark floor.
@@ -153,6 +155,7 @@ player.controls.addEventListener('lock', () => {
 });
 player.controls.addEventListener('unlock', () => {
   if (inspecting !== null) closeInspect();
+  closeStory();
   overlay.classList.remove('hidden');
   $('start-label').textContent = 'Click to resume';
 });
@@ -162,7 +165,8 @@ type Target =
   | { kind: 'book'; group: number }
   | { kind: 'shelf-switch' }
   | { kind: 'pendant'; index: number }
-  | { kind: 'lattice' };
+  | { kind: 'lattice' }
+  | { kind: 'story'; id: StoryId };
 
 const raycaster = new THREE.Raycaster();
 const center = new THREE.Vector2(0, 0);
@@ -179,11 +183,12 @@ lattice.doorMesh.add(latticeProxy);
 const pendantMeshes = pendants.meshes();
 let current: Target | null = null;
 let inspecting: number | null = null;
+let reading: StoryId | null = null;
 
 function aim(): Target | null {
   raycaster.setFromCamera(center, camera);
   raycaster.far = 12;
-  const targets: THREE.Object3D[] = [shelf.groupProxies, switchProxy, latticeProxy, ...pendantMeshes];
+  const targets: THREE.Object3D[] = [shelf.groupProxies, switchProxy, latticeProxy, ...artifacts.proxies, ...pendantMeshes];
   if (lattice.open || lattice.openAmount > 0) targets.push(lattice.doorway);
   const hits = raycaster.intersectObjects(targets, false);
   for (const h of hits) {
@@ -193,6 +198,7 @@ function aim(): Target | null {
     }
     if (h.object === switchProxy) return h.distance <= 2.6 ? { kind: 'shelf-switch' } : null;
     if (h.object === latticeProxy) return h.distance <= 2.8 ? { kind: 'lattice' } : null;
+    if (h.object.userData.story !== undefined) return h.distance <= 3.2 ? { kind: 'story', id: h.object.userData.story as StoryId } : null;
     if (h.object.userData.pendant !== undefined) return { kind: 'pendant', index: h.object.userData.pendant as number };
   }
   return null;
@@ -208,6 +214,8 @@ function promptText(t: Target): string {
       return pendants.list[t.index].on ? 'Switch this pendant off' : 'Switch this pendant on';
     case 'lattice':
       return lattice.open ? 'Close the lattice panel' : 'Open the lattice panel';
+    case 'story':
+      return `Read the story: ${artifacts.stories[t.id].title}`;
   }
 }
 
@@ -231,8 +239,39 @@ function closeInspect() {
   player.controls.enabled = true;
 }
 
+const storyEl = $('story');
+function openStory(id: StoryId) {
+  const s = artifacts.stories[id];
+  reading = id;
+  const img = $<HTMLImageElement>('story-img');
+  img.src = s.image;
+  img.alt = s.imageAlt;
+  $('story-title').textContent = s.title;
+  $('story-sub').textContent = s.subtitle;
+  const about = $('story-about');
+  about.replaceChildren(...s.about.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  $('story-memory').textContent = `“${s.memory}”`;
+  $('story-credit').textContent = s.memoryCredit;
+  $('story-prompt').textContent = s.prompt;
+  storyEl.classList.add('show');
+  player.frozen = true;
+  player.controls.enabled = false;
+}
+
+function closeStory() {
+  if (reading === null) return;
+  reading = null;
+  storyEl.classList.remove('show');
+  player.frozen = false;
+  player.controls.enabled = true;
+}
+
 function interact() {
   if (!player.controls.isLocked) return;
+  if (reading !== null) {
+    closeStory();
+    return;
+  }
   if (inspecting !== null) {
     closeInspect();
     toast('Books returned to the shelf');
@@ -250,6 +289,9 @@ function interact() {
     case 'pendant':
       toast(pendants.toggle(t.index) ? 'Pendant on' : 'Pendant off');
       break;
+    case 'story':
+      openStory(t.id);
+      break;
     case 'lattice':
       if (lattice.toggle(player.pos.x, player.pos.y)) toast(lattice.open ? 'Lattice panel opening' : 'Lattice panel closing');
       else toast(lattice.blockedReason);
@@ -264,11 +306,13 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && player.controls.isLocked) player.controls.unlock();
   if (e.code === 'KeyR' && player.controls.isLocked) {
     closeInspect();
+    closeStory();
     player.reset();
     toast('Position reset');
   }
 });
 $('inspect-close').addEventListener('click', () => closeInspect());
+$('story-close').addEventListener('click', () => closeStory());
 
 // ---------------------------------------------------------------- loop
 window.addEventListener('resize', () => {
@@ -309,6 +353,7 @@ function frame() {
   if (lattice.update(dt)) renderer.shadowMap.needsUpdate = true;
   shelf.update(dt);
   pendants.update(dt);
+  artifacts.update(dt);
 
   // ---- portal: the doorway at the top of the atrium stair leads to Duke
   const px = player.pos.x;
@@ -323,12 +368,15 @@ function frame() {
   if (inApproach && !wasInApproach && player.controls.isLocked) toast('Stairs up to Duke · Gothic Reading Room');
   wasInApproach = inApproach;
 
-  current = player.controls.isLocked && inspecting === null ? aim() : null;
+  current = player.controls.isLocked && inspecting === null && reading === null ? aim() : null;
   if (current) {
     prompt.innerHTML = `<kbd>E</kbd> ${promptText(current)}`;
     prompt.classList.add('show');
   } else if (inspecting !== null) {
     prompt.innerHTML = `<kbd>E</kbd> Put the books back`;
+    prompt.classList.add('show');
+  } else if (reading !== null) {
+    prompt.innerHTML = `<kbd>E</kbd> Close the story`;
     prompt.classList.add('show');
   } else prompt.classList.remove('show');
 
@@ -364,6 +412,7 @@ window.__lib = {
       yaw: player.yaw,
       target: current,
       inspecting,
+      reading,
       shelfLights: shelf.lightsOn,
       pendantsOn: pendants.list.map((p) => p.on),
       latticeOpen: lattice.open,
@@ -391,6 +440,8 @@ window.__lib = {
     player.reset();
     return d;
   },
+  /** Open (id) or close (null) an artifact story card. */
+  story: (id: StoryId | null) => (id ? openStory(id) : closeStory()),
   ceil: CEIL,
   stairTop: stair.topArrival,
 };
