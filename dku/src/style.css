@@ -75,21 +75,30 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .controls li { display: flex; align-items: baseline; gap: 8px; }
 .controls li span { color: var(--muted); }
 
-#inspect {
+#inspect, #story {
   position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
   background: rgba(5, 4, 3, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.2s;
 }
-#inspect.show { opacity: 1; pointer-events: auto; }
-#inspect figure {
+#inspect.show, #story.show { opacity: 1; pointer-events: auto; }
+#inspect figure, #story figure {
   margin: 0; width: min(880px, 100%); max-height: calc(100vh - 32px); overflow: auto;
   display: grid; grid-template-columns: 1.4fr 1fr; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
 }
-#inspect img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 14px 0 0 14px; min-height: 260px; }
-#inspect figcaption { padding: 22px 22px 20px; }
-#inspect h2 { margin: 0 0 8px; font-size: 20px; }
-#inspect p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); font-size: 14px; }
-#inspect .meta { font-size: 12px; color: #a99d8c; }
+#inspect img, #story img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 14px 0 0 14px; min-height: 260px; }
+#inspect figcaption, #story figcaption { padding: 22px 22px 20px; }
+#inspect h2, #story h2 { margin: 0 0 8px; font-size: 20px; }
+#inspect p, #story p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); font-size: 14px; }
+#inspect .meta, #story .meta { font-size: 12px; color: #a99d8c; }
 @media (max-width: 720px) {
-  #inspect figure { grid-template-columns: 1fr; }
-  #inspect img { border-radius: 14px 14px 0 0; max-height: 40vh; }
+  #inspect figure, #story figure { grid-template-columns: 1fr; }
+  #inspect img, #story img { border-radius: 14px 14px 0 0; max-height: 40vh; }
 }
+
+/* story cards for the museum artifacts (artifacts.ts) */
+#story figure { grid-template-columns: 1fr 1.15fr; }
+#story img { min-height: 320px; }
+#story .meta { margin-top: -4px; }
+#story blockquote { margin: 14px 0 12px; padding: 10px 14px; border-left: 3px solid #e9b46e; background: rgba(255, 255, 255, 0.04); border-radius: 0 8px 8px 0; }
+#story blockquote p:first-child { color: #efe6d8; font-style: italic; }
+#story blockquote .meta { margin: 0; }
+#story .ask { color: #efe6d8; }
